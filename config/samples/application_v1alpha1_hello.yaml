@@ -1,0 +1,31 @@
+apiVersion: sap.ifbiu.com/v1alpha1
+kind: Application
+metadata:
+  name: hello-http
+  namespace: sap-myteam
+  labels:
+    sap.io/project: myteam
+    sap.io/application: hello-http
+    sap.io/runtime: http
+spec:
+  project: myteam
+  runtime: http
+  source:
+    gitUrl: http://gitlab.candide.local/myteam/hello-http.git
+    branch: main
+    subPath: ./
+    dockerfile: Dockerfile
+  port: 8080
+  route:
+    hosts:
+      - hello-http.myteam.candide.local
+    paths:
+      - /
+  scaling:
+    minScale: 0
+    maxScale: 10
+    targetConcurrency: 100
+    scaleToZeroGracePeriod: 30s
+  resources:
+    cpu: 500m
+    memory: 512Mi

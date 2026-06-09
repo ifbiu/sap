@@ -1,0 +1,11 @@
+FROM harbor.candide.local/library/rust:1.87-alpine AS build
+WORKDIR /src
+COPY Cargo.toml ./
+COPY src ./src
+RUN cargo build --release
+
+FROM harbor.candide.local/library/distroless-static-debian12:nonroot
+COPY --from=build /src/target/release/{{ .Name }} /function
+USER nonroot:nonroot
+EXPOSE 8080
+ENTRYPOINT ["/function"]

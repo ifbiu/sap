@@ -1,0 +1,30 @@
+apiVersion: sap.ifbiu.com/v1alpha1
+kind: Application
+metadata:
+  name: myapp
+  namespace: sap-myteam
+  labels:
+    sap.io/project: myteam
+    sap.io/application: myapp
+    sap.io/runtime: http
+spec:
+  project: myteam
+  runtime: http
+  source:
+    gitUrl: https://gitlab.candide.local/myteam/myapp.git
+    branch: main
+    subPath: ./
+    dockerfile: Dockerfile
+  port: 8080
+  route:
+    hosts:
+      - myapp.myteam.candide.local
+    paths:
+      - /
+  scaling:
+    minScale: 0
+    maxScale: 10
+    targetConcurrency: 100
+  resources:
+    cpu: 500m
+    memory: 512Mi

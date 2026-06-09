@@ -1,0 +1,17 @@
+apiVersion: sap.ifbiu.com/v1alpha1
+kind: Schedule
+metadata:
+  name: nightly-worker
+  namespace: sap-myteam
+spec:
+  cron: "0 3 * * *"
+  timezone: Asia/Shanghai
+  template:
+    image: harbor.candide.local/sap-myteam/myapp-worker:latest
+    command:
+      - ./worker
+    args:
+      - --report
+  jobTemplate:
+    timeoutSeconds: 1800
+    backoffLimit: 1

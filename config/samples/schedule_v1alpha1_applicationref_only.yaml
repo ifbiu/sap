@@ -1,0 +1,18 @@
+apiVersion: sap.ifbiu.com/v1alpha1
+kind: Schedule
+metadata:
+  name: nightly-report
+  namespace: sap-myteam
+  labels:
+    sap.io/project: myteam
+spec:
+  cron: "0 2 * * *"
+  timezone: Asia/Shanghai
+  applicationRef: myapp
+  jobTemplate:
+    timeoutSeconds: 3600
+    parallelism: 1
+    backoffLimit: 2
+    resources:
+      cpu: 1000m
+      memory: 1Gi

@@ -1,0 +1,216 @@
+# SAP standard build pipeline: clone → kaniko → push → report-status
+# Apply: make install-tekton-pipeline NS=sap-myteam
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: sap-git-clone
+  labels:
+    app.kubernetes.io/part-of: sap
+spec:
+  description: Clone application source for SAP build
+  params:
+    - name: url
+      type: string
+    - name: revision
+      type: string
+      default: main
+  results:
+    - name: commit-sha
+      description: Checked-out commit SHA
+      type: string
+  workspaces:
+    - name: source
+    - name: git-auth
+      optional: true
+  steps:
+    - name: clone
+      image: harbor.candide.local/library/alpine-git:2.45.2
+      script: |
+        #!/usr/bin/env sh
+        set -eu
+        cd "$(workspaces.source.path)"
+        rm -rf src
+        CLONE_URL="$(params.url)"
+        if [ -f "$(workspaces.git-auth.path)/password" ]; then
+          USER="$(cat "$(workspaces.git-auth.path)/username" 2>/dev/null || echo oauth2)"
+          PASS="$(cat "$(workspaces.git-auth.path)/password")"
+          case "${CLONE_URL}" in
+            http://*) CLONE_URL="http://${USER}:${PASS}@${CLONE_URL#http://}" ;;
+            https://*) CLONE_URL="https://${USER}:${PASS}@${CLONE_URL#https://}" ;;
+          esac
+        fi
+        git clone --depth 1 "${CLONE_URL}" src
+        cd src
+        if git show-ref --verify --quiet "refs/heads/$(params.revision)" 2>/dev/null; then
+          git checkout "$(params.revision)"
+        elif git rev-parse --verify "$(params.revision)" >/dev/null 2>&1; then
+          git checkout "$(params.revision)"
+        else
+          echo "revision $(params.revision) not found" >&2
+          exit 1
+        fi
+        git rev-parse HEAD > "$(results.commit-sha.path)"
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: sap-kaniko-build-push
+  labels:
+    app.kubernetes.io/part-of: sap
+spec:
+  description: Build and push image to Harbor with Kaniko
+  params:
+    - name: IMAGE
+      type: string
+    - name: DOCKERFILE
+      type: string
+      default: Dockerfile
+    - name: CONTEXT
+      type: string
+      default: ./
+    - name: BUILD_ARGS
+      type: string
+      default: ""
+  results:
+    - name: IMAGE_DIGEST
+      type: string
+  workspaces:
+    - name: source
+    - name: dockerconfig
+      mountPath: /kaniko/.docker
+  steps:
+    - name: build-and-push
+      image: harbor.candide.local/library/kaniko-executor:v1.23.2-debug
+      computeResources:
+        requests:
+          cpu: 500m
+          memory: 2Gi
+        limits:
+          cpu: "4"
+          memory: 6Gi
+      script: |
+        #!/busybox/sh
+        set -eu
+        set -- \
+          --dockerfile="$(params.DOCKERFILE)" \
+          --context="$(workspaces.source.path)/src" \
+          --destination="$(params.IMAGE)" \
+          --digest-file="$(results.IMAGE_DIGEST.path)" \
+          --insecure \
+          --skip-tls-verify \
+          --skip-tls-verify-pull
+        if [ -n "$(params.BUILD_ARGS)" ]; then
+          while IFS= read -r arg; do
+            [ -n "$arg" ] || continue
+            set -- "$@" "$arg"
+          done <<'EOF'
+        $(params.BUILD_ARGS)
+        EOF
+        fi
+        /kaniko/executor "$@"
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: sap-report-status
+  labels:
+    app.kubernetes.io/part-of: sap
+spec:
+  description: Log build completion (Build.status is updated by sap-controller)
+  params:
+    - name: build-name
+      type: string
+    - name: build-namespace
+      type: string
+    - name: image-repo
+      type: string
+  steps:
+    - name: report
+      image: alpine:3.20
+      script: |
+        #!/bin/sh
+        echo "SAP build $(params.build-namespace)/$(params.build-name) finished for $(params.image-repo)"
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: sap-build-standard
+  labels:
+    app.kubernetes.io/part-of: sap
+spec:
+  description: SAP standard build — clone, kaniko push, report (no deploy repo / Argo)
+  params:
+    - name: git-url
+      type: string
+    - name: git-revision
+      type: string
+      default: main
+    - name: image-repo
+      type: string
+    - name: image-tag
+      type: string
+      default: latest
+    - name: dockerfile
+      type: string
+      default: Dockerfile
+    - name: context
+      type: string
+      default: ./
+    - name: build-args
+      type: string
+      default: ""
+    - name: build-name
+      type: string
+    - name: build-namespace
+      type: string
+  workspaces:
+    - name: shared-source
+    - name: docker-credentials
+    - name: git-auth
+      optional: true
+  tasks:
+    - name: git-clone
+      taskRef:
+        name: sap-git-clone
+      params:
+        - name: url
+          value: $(params.git-url)
+        - name: revision
+          value: $(params.git-revision)
+      workspaces:
+        - name: source
+          workspace: shared-source
+        - name: git-auth
+          workspace: git-auth
+    - name: build-push
+      runAfter:
+        - git-clone
+      taskRef:
+        name: sap-kaniko-build-push
+      params:
+        - name: IMAGE
+          value: $(params.image-repo):$(params.image-tag)
+        - name: DOCKERFILE
+          value: $(params.dockerfile)
+        - name: CONTEXT
+          value: $(params.context)
+        - name: BUILD_ARGS
+          value: $(params.build-args)
+      workspaces:
+        - name: source
+          workspace: shared-source
+        - name: dockerconfig
+          workspace: docker-credentials
+    - name: report-status
+      runAfter:
+        - build-push
+      taskRef:
+        name: sap-report-status
+      params:
+        - name: build-name
+          value: $(params.build-name)
+        - name: build-namespace
+          value: $(params.build-namespace)
+        - name: image-repo
+          value: $(params.image-repo)

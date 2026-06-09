@@ -1,0 +1,23 @@
+# Build: docker build -t harbor.candide.local/sap/api-server:latest -f deploy/Dockerfile.api-server .
+FROM node:20-alpine AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+FROM golang:1.26-alpine AS build
+RUN apk add --no-cache git ca-certificates
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN rm -rf ./internal/server/console-dist
+COPY --from=web /web/dist/ ./internal/server/console-dist/
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /sap-api-server ./cmd/sap-api-server
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /sap-api-server /sap-api-server
+USER nonroot:nonroot
+EXPOSE 8080
+ENTRYPOINT ["/sap-api-server"]

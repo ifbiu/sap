@@ -1,0 +1,11 @@
+apiVersion: sap.ifbiu.com/v1alpha1
+kind: Project
+metadata:
+  name: myteam
+spec:
+  displayName: My Team
+  domain: myteam.candide.local
+  quota:
+    cpu: "20"
+    memory: 40Gi
+    maxApplications: 50

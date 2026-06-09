@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sap-webhook
+  namespace: sap-system
+  labels:
+    app: sap-controller-manager
+    app.kubernetes.io/part-of: sap
+spec:
+  selector:
+    app: sap-controller-manager
+  ports:
+    - name: webhook
+      port: 443
+      targetPort: webhook

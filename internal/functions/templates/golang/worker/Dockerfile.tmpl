@@ -1,0 +1,10 @@
+FROM harbor.candide.local/library/golang:1.26-alpine AS build
+WORKDIR /src
+COPY go.mod ./
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /function .
+
+FROM harbor.candide.local/library/distroless-static-debian12:nonroot
+COPY --from=build /function /function
+USER nonroot:nonroot
+ENTRYPOINT ["/function"]

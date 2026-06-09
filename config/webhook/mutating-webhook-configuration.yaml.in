@@ -1,0 +1,25 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: sap-mutating-webhook
+  labels:
+    app.kubernetes.io/part-of: sap
+webhooks:
+  - name: applications.sap.ifbiu.com
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    clientConfig:
+      service:
+        name: sap-webhook
+        namespace: sap-system
+        path: /mutate-sap-ifbiu-com-v1alpha1-application
+        port: 443
+      caBundle: CA_BUNDLE_PLACEHOLDER
+    rules:
+      - operations: ["CREATE", "UPDATE"]
+        apiGroups: ["sap.ifbiu.com"]
+        apiVersions: ["v1alpha1"]
+        resources: ["applications"]
+        scope: Namespaced

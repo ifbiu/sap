@@ -1,0 +1,19 @@
+# {{ .Name }}
+
+{{ .Description }}
+
+## Runtime
+
+- Language: Python
+- Runtime: HTTP
+- Entrypoint: `{{ .Entrypoint }}`
+
+## Local Test
+
+```bash
+python -m pytest
+```
+
+## Publish
+
+Use SAP Console to save and publish this function.

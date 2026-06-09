@@ -1,0 +1,4 @@
+bin/
+web/node_modules/
+web/dist/
+internal/server/console-dist/

@@ -1,0 +1,26 @@
+const FUNCTION_NAME: &str = r#"{{ .Name }}"#;
+const PROJECT_NAME: &str = r#"{{ .Project }}"#;
+const DESCRIPTION: &str = r#"{{ .Description }}"#;
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
+    println!("running {FUNCTION_NAME} for project {PROJECT_NAME}");
+    println!("description: {DESCRIPTION}");
+    Ok(())
+}
+
+fn main() {
+    if let Err(err) = run() {
+        eprintln!("worker failed: {err}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn worker_run_succeeds() {
+        run().expect("worker run");
+    }
+}

@@ -1,0 +1,27 @@
+apiVersion: sap.ifbiu.com/v1alpha1
+kind: Application
+metadata:
+  name: demo
+  namespace: sap-myteam
+  labels:
+    sap.io/project: myteam
+    sap.io/application: demo
+    sap.io/runtime: http
+spec:
+  project: myteam
+  runtime: http
+  source:
+    gitUrl: https://gitlab.candide.local/myteam/demo.git
+    branch: main
+  port: 8080
+  route:
+    hosts:
+      - demo.myteam.candide.local
+    paths:
+      - /
+  scaling:
+    minScale: 0
+    maxScale: 10
+  resources:
+    cpu: 500m
+    memory: 512Mi

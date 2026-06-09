@@ -1,0 +1,12 @@
+apiVersion: sap.ifbiu.com/v1alpha1
+kind: Build
+metadata:
+  name: myapp-manual-001
+  namespace: sap-myteam
+  labels:
+    sap.io/project: myteam
+    sap.io/application: myapp
+spec:
+  application: myapp
+  gitRevision: main
+  pipelineRef: sap-build-standard

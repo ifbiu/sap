@@ -1,0 +1,17 @@
+package main
+
+import (
+	"log"
+)
+
+func run() error {
+	log.Printf("running {{ .Name }} for project {{ .Project }}")
+	log.Printf("description: {{ .Description }}")
+	return nil
+}
+
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}

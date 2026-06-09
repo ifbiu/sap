@@ -1,0 +1,17 @@
+"""{{ .Name }} - SAP Python HTTP function."""
+
+from typing import Any
+
+
+def handler(request: Any) -> dict:
+    """Handle an HTTP request.
+
+    The SAP Python HTTP runtime will pass the request object here.
+    Keep this function small and put reusable logic in helper modules.
+    """
+    return {
+        "ok": True,
+        "function": "{{ .Name }}",
+        "project": "{{ .Project }}",
+        "message": "{{ .Description }}",
+    }

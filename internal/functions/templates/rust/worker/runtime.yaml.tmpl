@@ -1,0 +1,11 @@
+apiVersion: sap.ifbiu.com/v1alpha1
+kind: FunctionRuntime
+metadata:
+  name: {{ .Name }}
+spec:
+  language: rust
+  runtime: worker
+  entrypoint: {{ .Entrypoint }}
+  build:
+    strategy: dockerfile
+    dockerfile: Dockerfile

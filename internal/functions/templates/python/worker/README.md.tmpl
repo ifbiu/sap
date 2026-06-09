@@ -1,0 +1,19 @@
+# {{ .Name }}
+
+{{ .Description }}
+
+## Runtime
+
+- Language: Python
+- Runtime: Worker
+- Entrypoint: `{{ .Entrypoint }}`
+
+## Local Run
+
+```bash
+python -c "from handler import main; main()"
+```
+
+## Schedule
+
+Publish this function and bind it to a Schedule from SAP Console.

@@ -1,0 +1,97 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: sap-validating-webhook
+  labels:
+    app.kubernetes.io/part-of: sap
+webhooks:
+  - name: applications.sap.ifbiu.com
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    clientConfig:
+      service:
+        name: sap-webhook
+        namespace: sap-system
+        path: /validate-sap-ifbiu-com-v1alpha1-application
+        port: 443
+      caBundle: CA_BUNDLE_PLACEHOLDER
+    rules:
+      - operations: ["CREATE", "UPDATE"]
+        apiGroups: ["sap.ifbiu.com"]
+        apiVersions: ["v1alpha1"]
+        resources: ["applications"]
+        scope: Namespaced
+  - name: functions.sap.ifbiu.com
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    clientConfig:
+      service:
+        name: sap-webhook
+        namespace: sap-system
+        path: /validate-sap-ifbiu-com-v1alpha1-function
+        port: 443
+      caBundle: CA_BUNDLE_PLACEHOLDER
+    rules:
+      - operations: ["CREATE", "UPDATE"]
+        apiGroups: ["sap.ifbiu.com"]
+        apiVersions: ["v1alpha1"]
+        resources: ["functions"]
+        scope: Namespaced
+  - name: schedules.sap.ifbiu.com
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    clientConfig:
+      service:
+        name: sap-webhook
+        namespace: sap-system
+        path: /validate-sap-ifbiu-com-v1alpha1-schedule
+        port: 443
+      caBundle: CA_BUNDLE_PLACEHOLDER
+    rules:
+      - operations: ["CREATE", "UPDATE"]
+        apiGroups: ["sap.ifbiu.com"]
+        apiVersions: ["v1alpha1"]
+        resources: ["schedules"]
+        scope: Namespaced
+  - name: knative-services.sap.ifbiu.com
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    clientConfig:
+      service:
+        name: sap-webhook
+        namespace: sap-system
+        path: /validate-serving-knative-dev-v1-service
+        port: 443
+      caBundle: CA_BUNDLE_PLACEHOLDER
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: ["serving.knative.dev"]
+        apiVersions: ["v1"]
+        resources: ["services"]
+        scope: Namespaced
+  - name: cronjobs.sap.ifbiu.com
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    clientConfig:
+      service:
+        name: sap-webhook
+        namespace: sap-system
+        path: /validate-batch-v1-cronjob
+        port: 443
+      caBundle: CA_BUNDLE_PLACEHOLDER
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        resources: ["cronjobs"]
+        scope: Namespaced

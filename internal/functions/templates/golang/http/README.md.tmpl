@@ -1,0 +1,18 @@
+# {{ .Name }}
+
+{{ .Description }}
+
+## Runtime
+
+- Language: Golang
+- Runtime: HTTP
+- Entrypoint: `{{ .Entrypoint }}`
+
+## Local Run
+
+```bash
+go test ./...
+go run .
+```
+
+Then open `http://localhost:8080`.

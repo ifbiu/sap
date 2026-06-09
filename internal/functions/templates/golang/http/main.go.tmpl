@@ -1,0 +1,42 @@
+package main
+
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+	"os"
+)
+
+type response struct {
+	OK       bool   `json:"ok"`
+	Function string `json:"function"`
+	Project  string `json:"project,omitempty"`
+	Message  string `json:"message"`
+}
+
+func handler(w http.ResponseWriter, r *http.Request) {
+	payload := response{
+		OK:       true,
+		Function: "{{ .Name }}",
+		Project:  "{{ .Project }}",
+		Message:  "{{ .Description }}",
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	log.Print(string(raw))
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(append(raw, '\n'))
+}
+
+func main() {
+	addr := ":" + os.Getenv("PORT")
+	if addr == ":" {
+		addr = ":8080"
+	}
+	http.HandleFunc("/", handler)
+	log.Printf("{{ .Name }} listening on %s", addr)
+	log.Fatal(http.ListenAndServe(addr, nil))
+}

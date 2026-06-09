@@ -1,0 +1,14 @@
+"""{{ .Name }} - SAP Python worker function."""
+
+from typing import Any
+
+
+def main(event: Any = None) -> None:
+    """Run one worker execution.
+
+    This function is intended for Schedule triggers: Cron, Once, or Times.
+    """
+    print("running {{ .Name }} for project {{ .Project }}")
+    print("description: {{ .Description }}")
+    if event is not None:
+        print(f"event: {event}")

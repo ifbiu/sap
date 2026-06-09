@@ -1,0 +1,45 @@
+# Tekton builder SA for SAP project namespaces
+# Apply per namespace: make install-tekton-pipeline NS=sap-myteam
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sap-tekton-builder
+  namespace: sap-myteam
+  labels:
+    app.kubernetes.io/part-of: sap
+imagePullSecrets:
+  - name: harbor-registry
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sap-tekton-builder
+  namespace: sap-myteam
+  labels:
+    app.kubernetes.io/part-of: sap
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "secrets", "events", "persistentvolumeclaims", "persistentvolumeclaims/status"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["get", "list", "create"]
+  - apiGroups: ["tekton.dev"]
+    resources: ["tasks", "taskruns", "pipelines", "pipelineruns", "pipelineruns/status", "customruns"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sap-tekton-builder
+  labels:
+    app.kubernetes.io/part-of: sap
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sap-tekton-builder
+subjects:
+  - kind: ServiceAccount
+    name: sap-tekton-builder
+    namespace: sap-myteam

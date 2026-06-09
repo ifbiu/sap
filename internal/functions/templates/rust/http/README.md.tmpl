@@ -1,0 +1,18 @@
+# {{ .Name }}
+
+{{ .Description }}
+
+## Runtime
+
+- Language: Rust
+- Runtime: HTTP
+- Entrypoint: `{{ .Entrypoint }}`
+
+## Local Run
+
+```bash
+cargo test
+cargo run
+```
+
+Then open `http://localhost:8080`.

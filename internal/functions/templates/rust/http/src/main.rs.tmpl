@@ -1,0 +1,77 @@
+use std::env;
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+
+const FUNCTION_NAME: &str = r#"{{ .Name }}"#;
+const PROJECT_NAME: &str = r#"{{ .Project }}"#;
+const DESCRIPTION: &str = r#"{{ .Description }}"#;
+
+fn escape_json(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for ch in value.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn response_body() -> String {
+    format!(
+        "{}{}{}{}{}{}{}",
+        r#"{"ok":true,"function":""#,
+        escape_json(FUNCTION_NAME),
+        r#"","project":""#,
+        escape_json(PROJECT_NAME),
+        r#"","message":""#,
+        escape_json(DESCRIPTION),
+        r#""}"#
+    )
+}
+
+fn handle_connection(mut stream: TcpStream) -> std::io::Result<()> {
+    let mut buffer = [0; 1024];
+    let _ = stream.read(&mut buffer)?;
+
+    let body = response_body();
+    let response = format!(
+        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{}\n",
+        body.len() + 1,
+        body
+    );
+    stream.write_all(response.as_bytes())
+}
+
+fn main() -> std::io::Result<()> {
+    let port = env::var("PORT").unwrap_or_else(|_| "8080".to_string());
+    let addr = format!("0.0.0.0:{port}");
+    let listener = TcpListener::bind(&addr)?;
+    println!("{FUNCTION_NAME} listening on {addr}");
+
+    for stream in listener.incoming() {
+        match stream {
+            Ok(stream) => {
+                if let Err(err) = handle_connection(stream) {
+                    eprintln!("request error: {err}");
+                }
+            }
+            Err(err) => eprintln!("connection error: {err}"),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn body_contains_function_name() {
+        assert!(response_body().contains(FUNCTION_NAME));
+    }
+}

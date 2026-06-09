@@ -1,0 +1,20 @@
+# {{ .Name }}
+
+{{ .Description }}
+
+## Runtime
+
+- Language: Golang
+- Runtime: Worker
+- Entrypoint: `{{ .Entrypoint }}`
+
+## Local Run
+
+```bash
+go test ./...
+go run .
+```
+
+## Schedule
+
+Publish this function and bind it to a Schedule from SAP Console.

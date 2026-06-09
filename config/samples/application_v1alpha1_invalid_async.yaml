@@ -1,0 +1,11 @@
+# Used by: make verify-crd — must be REJECTED by API server
+apiVersion: sap.ifbiu.com/v1alpha1
+kind: Application
+metadata:
+  name: bad-async
+  namespace: sap-myteam
+spec:
+  project: myteam
+  runtime: async
+  source:
+    gitUrl: https://gitlab.candide.local/myteam/bad.git

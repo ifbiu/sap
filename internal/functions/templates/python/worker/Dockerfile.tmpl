@@ -1,0 +1,8 @@
+FROM harbor.candide.local/library/python:3.12-slim
+WORKDIR /function
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+RUN groupadd -r function && useradd -r -g function -d /function function && chown -R function:function /function
+USER function:function
+CMD ["python", "runner.py"]
